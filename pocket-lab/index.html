@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pocket Lab</title>
+<meta name="description" content="Use your phone's sensors as physics instruments: accelerometer, gyroscope, inclination, pendulum, centripetal acceleration, sound level, spectrum, oscilloscope, acoustic stopwatch, tone generator, compass, magnetometer and GPS. Record, graph and export CSV.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pocket Lab">
+<meta name="theme-color" content="#1d43c6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2ee;--card:#fff;--ink:#15191d;--mute:#5b636b;--line:#d9d6cf;--grid:#ebe8e2;--blue:#1d43c6;--acc:#ff5a36;--warn:#fff1d6;--warnink:#5a3b00}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1113;--card:#1a1d21;--ink:#eef0f2;--mute:#9aa2aa;--line:#30353b;--grid:#23272c;--blue:#3a61e8;--acc:#ff7a5c;--warn:#3a2c10;--warnink:#ffdca0}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num,b{font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 0;overflow:hidden}
+.hero h1{font-size:clamp(38px,9vw,52px);line-height:1.05;margin:0;font-weight:800}
+.hero p{margin:10px 0 0;font-size:17px;max-width:34em;opacity:.92}
+.hero svg{display:block;width:100%;height:110px;margin-top:18px}
+.note{background:var(--warn);color:var(--warnink);border-radius:12px;padding:12px 14px;margin:16px 0;font-size:15px}
+#list h2{font-size:22px;margin:28px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card:active{transform:scale(.99)}
+.card h3{margin:0;font-size:18px}
+.card p{margin:4px 0 8px;color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:13px;color:var(--blue);font-weight:700}
+@media(prefers-color-scheme:dark){.tag{color:#8ea6ff}}
+.set{margin:28px auto 40px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+.set summary{font-weight:700;padding:12px 0;cursor:pointer}
+.set p{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.row input[type=number]{width:6.5em;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.row input[type=checkbox]{width:22px;height:22px}
+.row input[type=range]{flex:1 1 160px}
+.foot{color:var(--mute);font-size:14px;padding-bottom:40px}
+</style>
+<main id="home">
+  <header class="hero">
+    <div class="wrap">
+      <h1>Pocket Lab</h1>
+      <p>Your phone’s sensors as physics instruments. Pick an experiment, press Start, then graph and export what you measure.</p>
+    </div>
+    <svg viewBox="0 0 600 110" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 55 Q30 5 60 55 T120 55 T180 55 T240 55 T300 55 T360 55 T420 55 T480 55 T540 55 T600 55" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
+      <path d="M0 70 Q12 100 24 70 T48 70 T72 70 T96 70 T120 70 T144 70 T168 70 T192 70 T216 70 T240 70 T264 70 T288 70 T312 70 T336 70 T360 70 T384 70 T408 70 T432 70 T456 70 T480 70 T504 70 T528 70 T552 70 T576 70 T600 70" fill="none" stroke="#ff9d86" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      <path d="M0 90 Q60 40 120 90 T240 90 T360 90 T480 90 T600 90" fill="none" stroke="#a9bcff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </header>
+  <div class="wrap">
+    <div id="sec" class="note" hidden>This page isn’t on a secure (https://) address, so your phone will block the sensors. Put it on an https site, such as GitHub Pages or Netlify, and open it from there.</div>
+    <div id="list"></div>
+    <details class="set">
+      <summary>Settings</summary>
+      <label class="row"><input type="checkbox" id="sFlip"> Flip accelerometer sign (on by default for iPhone, whose Safari reports the opposite sign to Android)</label>
+      <label class="row">Microphone calibration offset <input type="number" id="sCal" step="0.1" inputmode="decimal"> dB</label>
+      <p>Sound levels are measured relative to the microphone’s full scale (dBFS). To read approximate dB SPL, compare against a sound level meter and enter the difference here.</p>
+    </details>
+    <p class="foot">Tip: add this page to your home screen to open it like an app. Sensors and data stay on your phone; nothing is uploaded.</p>
+  </div>
+</main>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+.top button{background:none;border:0;color:#fff;font-size:30px;line-height:1;width:44px;height:44px;border-radius:10px}
+.top h2{flex:1;margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rate{font-size:13px;opacity:.85;padding-right:8px}
+#desc{color:var(--mute);margin:12px 0}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+.reads>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
+.reads i{width:10px;height:10px;border-radius:50%}
+.reads span{font-size:14px;color:var(--mute)}
+.reads b{grid-column:1/-1;font-size:26px;line-height:1.15}
+.reads small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.plot{display:block;width:100%;height:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.tall{height:270px}
+.big4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:12px 0}
+.big4>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.big4 span{display:block;font-size:14px;color:var(--mute)}
+.big4 b{font-size:28px;line-height:1.2}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.seg button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.ctl button{flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.ctl .pri{flex:1.6;background:var(--blue);color:#fff;border-color:var(--blue)}
+.ctl .pri.on{background:var(--acc);border-color:var(--acc)}
+#view .wrap{padding-bottom:120px}
+.lvl{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0}
+#bub{width:240px;height:240px}
+#dial{width:260px;height:260px;display:block;margin:8px auto}
+.sec{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.clock{font-size:clamp(48px,16vw,76px);font-weight:800;text-align:center;line-height:1.1;margin:16px 0 4px}
+.clock input{width:4.2em;font-size:inherit;font-weight:800;text-align:right;background:none;border:0;border-bottom:3px solid var(--line)}
+.stat{text-align:center;color:var(--mute);margin:0 0 12px}
+.meter{position:relative;height:16px;background:var(--grid);border-radius:8px;overflow:hidden;margin:12px 0}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);width:0}
+.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--acc)}
+.laps{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 40px;margin:12px 0;font-size:20px;font-weight:700}
+.laps:empty{display:none}
+.wide{width:100%}
+.mute{color:var(--mute);font-size:14px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+</style>
+<main id="view" hidden>
+  <header class="top"><button id="back" aria-label="Back to experiments">‹</button><h2 id="ttl"></h2><span id="rate" class="num"></span></header>
+  <div class="wrap">
+    <p id="desc"></p>
+    <div id="warn" class="note" hidden></div>
+    <div id="cust"></div>
+    <div id="reads" class="reads"></div>
+    <div id="plots"></div>
+  </div>
+  <nav class="ctl"><button id="go" class="pri">Start</button><button id="clr">Clear</button><button id="win">10 s</button><button id="exp">Export</button></nav>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), D=180/Math.PI, hyp=Math.hypot;
+const now=()=>performance.now()/1000;
+const isIOS=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+const S={flip:isIOS,cal:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('pocketlab')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('pocketlab',JSON.stringify(S))}catch(e){}};
+const C={x:'#e5484d',y:'#2f9e5f',z:'#3e63dd',m:'#8e4ec6',o:'#f76b15'};
+const sg=()=>S.flip?-1:1;
+const v3=(x,y,z)=>[x,y,z,hyp(x,y,z)];
+const col=(n,u,c,d=2)=>({n,u,c,d});
+const XYZ=(u,m)=>[col('x',u,C.x),col('y',u,C.y),col('z',u,C.z),col(m,u,C.m)];
+const fmt=(v,d=2)=>v==null||!isFinite(v)?'–':v.toFixed(d);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* theme colours for canvas */
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let TH={};const theme=()=>{TH={ink:css('--ink'),mute:css('--mute'),grid:css('--grid'),line:css('--line'),card:css('--card'),blue:css('--blue'),acc:css('--acc')}};
+theme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme)}catch(e){}
+
+/* ---------- plotting ---------- */
+function ticks(a,b,n){if(!(b>a)||!isFinite(a)||!isFinite(b))return[];const st=(b-a)/n,m=10**Math.floor(Math.log10(st)),r=st/m,s=(r<1.5?1:r<3?2:r<7?5:10)*m,out=[];for(let v=Math.ceil(a/s)*s,k=0;v<=b+s*1e-9&&k<60;v+=s,k++)out.push(Math.abs(v)<s*1e-6?0:v);return out}
+const lab=v=>String(+v.toPrecision(4));
+function plot(cv,xs,ys,o){
+  if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const r=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+  const L=54,Rp=12,T=26,B=26,pw=W-L-Rp,ph=H-T-B,n=xs.length;let i0=0,x0,x1;
+  if(o.xr)[x0,x1]=o.xr;
+  else if(o.scatter){x0=0;x1=0;for(let i=0;i<n;i++)if(xs[i]>x1)x1=xs[i];x1=x1*1.05||1}
+  else if(!n){x0=0;x1=o.win||10}
+  else{x1=xs[n-1];x0=xs[0];if(o.win){if(x1-x0<o.win)x1=x0+o.win;else{x0=x1-o.win;let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(xs[m]<x0)lo=m+1;else hi=m}i0=lo}}if(x1<=x0)x1=x0+1}
+  let y0=Infinity,y1=-Infinity;
+  if(o.yr)[y0,y1]=o.yr;else{for(const s of ys)for(let i=i0;i<n;i++){const v=s[i];if(isFinite(v)){if(v<y0)y0=v;if(v>y1)y1=v}}
+    if(o.yfloor!=null&&y0<o.yfloor)y0=o.yfloor;if(o.scatter)y0=Math.min(0,y0);if(!(y1>=y0)){y0=-1;y1=1}const pad=(y1-y0)*0.08||Math.abs(y1)*0.1||1;y0-=pad;y1+=pad}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,Y=y=>T+(y1-y)/(y1-y0)*ph;
+  g.font='12px Archivo,system-ui,sans-serif';g.lineWidth=1;g.strokeStyle=TH.grid;g.fillStyle=TH.mute;
+  g.textAlign='right';g.textBaseline='middle';
+  for(const v of ticks(y0,y1,Math.max(2,ph/45|0))){const y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillText(lab(v),L-6,y)}
+  g.textAlign='center';g.textBaseline='top';
+  for(const v of ticks(x0,x1,Math.max(2,pw/75|0))){const x=X(v);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillText(lab(v),x,T+ph+6)}
+  g.strokeStyle=TH.line;g.strokeRect(L,T,pw,ph);
+  g.font='13px Archivo,system-ui,sans-serif';g.textBaseline='top';g.textAlign='left';if(o.yl)g.fillText(o.yl,8,6);g.textAlign='right';if(o.xl)g.fillText(o.xl,L+pw,6);
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();g.lineWidth=1.75;g.lineJoin='round';
+  const step=o.step||Math.max(1,Math.floor((n-i0)/(pw*2)));
+  ys.forEach((s,k)=>{g.strokeStyle=g.fillStyle=o.colors[k];
+    if(o.scatter){for(let i=0;i<n;i++){const x=xs[i],y=s[i];if(isFinite(x)&&isFinite(y))g.fillRect(X(x)-1.5,Y(y)-1.5,3,3)}return}
+    g.beginPath();let pen=false;for(let i=i0;i<n;i+=step){const y=s[i];if(!isFinite(y)){pen=false;continue}const px=X(xs[i]),py=Y(y);if(pen)g.lineTo(px,py);else g.moveTo(px,py);pen=true}g.stroke()});
+  g.setLineDash([5,4]);g.lineWidth=1.5;
+  if(o.fitK!=null&&isFinite(o.fitK)){g.strokeStyle=TH.ink;g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(x1),Y(o.fitK*x1));g.stroke()}
+  if(o.markX!=null&&isFinite(o.markX)){g.strokeStyle=TH.acc;g.beginPath();g.moveTo(X(o.markX),T);g.lineTo(X(o.markX),T+ph);g.stroke()}
+  g.restore();
+}
+const fit=(cv,W)=>{const r=devicePixelRatio||1;if(cv.width!==W*r){cv.width=cv.height=W*r}const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,W);return g};
+
+/* ---------- shared state ---------- */
+let cur=null,running=false,srcOn=false,t0=0,data={t:[],c:[]},win=10,rateN=0,rateT=0,geoId=null,magS=null,wl=null;
+let AC=null,stream=null,src=null,an=null,td=null,fd=null,proc=null,snap=null;
+let zero=[0,0,0,0],lastG=null;
+const lv={max:-Infinity,sum:0,n:0};
+const spec={fmax:5000,f:NaN,xs:null};
+let oWin=20;
+const sw={state:'idle',pos:0,start:0,last:-1e12,laps:[],sr:48000,pk:0,thr:-20,gap:0.1,auto:true,shown:-1};
+const tone={f:440,type:'sine',vol:0.3};let osc=null,tg=null;
+const gps={d:0,p:null};
+
+function push(v){if(!running)return;const t=now()-t0;data.t.push(t);for(let i=0;i<v.length;i++)data.c[i].push(v[i]);rateN++;cur.onRow&&cur.onRow(v,t)}
+
+/* ---------- analysis helpers ---------- */
+function pendCalc(){const t=data.t,n=t.length;if(n<30)return null;const tE=t[n-1];let i0=n-1;while(i0>0&&t[i0-1]>tE-15)i0--;let i3=n-1;while(i3>0&&t[i3-1]>tE-3)i3--;
+  let best=0,ax=0;for(let k=0;k<3;k++){let mn=1e9,mx=-1e9;for(let i=i3;i<n;i++){const v=data.c[k][i];if(v<mn)mn=v;if(v>mx)mx=v}if(mx-mn>best){best=mx-mn;ax=k}}
+  if(best<0.1)return null;const y=data.c[ax];let s=0;for(let i=i0;i<n;i++)s+=y[i];const m=s/(n-i0),h=best*0.15,ups=[];let low=false;
+  for(let i=i0+1;i<n;i++){const a=y[i-1]-m,b=y[i]-m;if(b<-h)low=true;if(low&&a<0&&b>=0){ups.push(t[i-1]+(t[i]-t[i-1])*(-a)/(b-a));low=false}}
+  if(ups.length<3)return null;const d=[];for(let i=Math.max(1,ups.length-6);i<ups.length;i++)d.push(ups[i]-ups[i-1]);d.sort((p,q)=>p-q);
+  return{T:d[d.length>>1],w:best/2}}
+const NOTES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function note(f){if(!isFinite(f)||f<=0)return'–';const m=12*Math.log2(f/440)+69,r=Math.round(m),c=Math.round((m-r)*100);return NOTES[(r%12+12)%12]+(Math.floor(r/12)-1)+' '+(c>=0?'+':'−')+Math.abs(c)+'¢'}
+function hav(a,b){const R=6371000,p1=a[0]/D,p2=b[0]/D,dp=p2-p1,dl=(b[1]-a[1])/D,h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function seg(id,vals,curV,lab,fn){const el=$('#'+id);el.innerHTML=vals.map(v=>`<button type="button" aria-pressed="${v===curV}" data-v="${v}">${lab(v)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v)}}
+
+/* ---------- experiments ---------- */
+const EX=[
+{id:'accg',grp:'Motion',name:'Acceleration with g',src:'motion',desc:'Accelerometer including gravity. Lying flat and still, z reads about +9.81 m/s².',
+ cols:XYZ('m/s²','|a|'),plots:[{i:[0,1,2,3],yl:'a (m/s²)'}],
+ map:e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return null;const k=sg();return v3(a.x*k,a.y*k,a.z*k)}},
+{id:'acc',grp:'Motion',name:'Linear acceleration',src:'motion',desc:'Acceleration with gravity removed, so it reads zero when the phone is still. Good for lifts, jumps, trolleys and drops.',
+ cols:XYZ('m/s²','|a|'),plots:[{i:[0,1,2,3],yl:'a (m/s²)'}],
+ map:e=>{const a=e.acceleration;if(!a||a.x==null)return null;const k=sg();return v3(a.x*k,a.y*k,a.z*k)}},
+{id:'gyro',grp:'Motion',name:'Gyroscope',src:'motion',desc:'Angular velocity about the phone’s x (short side), y (long side) and z (out of the screen) axes.',
+ cols:XYZ('rad/s','|ω|'),plots:[{i:[0,1,2,3],yl:'ω (rad/s)'}],
+ map:e=>{const r=e.rotationRate;if(!r||r.alpha==null)return null;return v3(r.beta/D,r.gamma/D,r.alpha/D)}},
+{id:'incl',grp:'Motion',name:'Inclination',src:'motion',desc:'Spirit level and protractor from the direction of gravity. Put the phone on a surface and tap Set zero to measure relative to it.',
+ cols:[col('Tilt from flat','°',C.m,1),col('Front–back','°',C.y,1),col('Side–side','°',C.x,1),col('In screen plane','°',C.o,1)],plots:[{i:[1,2],yl:'angle (°)'}],
+ map:e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return null;const k=sg(),x=a.x*k,y=a.y*k,z=a.z*k,g=hyp(x,y,z)||1;lastG=[x/g,y/g,z/g];
+   const r=[Math.acos(clamp(z/g,-1,1))*D,Math.atan2(y,z)*D,Math.atan2(x,z)*D,Math.atan2(x,y)*D];return r.map((v,i)=>v-zero[i])},
+ ui:`<div class="lvl"><canvas id="bub"></canvas><div class="seg"><button type="button" class="sec" id="zero">Set zero</button><button type="button" class="sec" id="unzero">Clear zero</button></div></div>`,
+ setup(){$('#zero').onclick=()=>{const n=data.t.length;if(!n){toast('Press Start first');return}zero=data.c.map((c,i)=>c[n-1]+zero[i]);toast('Zero set')};$('#unzero').onclick=()=>{zero=[0,0,0,0];toast('Zero cleared')}},
+ draw(){const cv=$('#bub');if(!cv)return;const W=240,g=fit(cv,W),c=W/2,R=W/2-6;
+   g.fillStyle=TH.card;g.strokeStyle=TH.line;g.lineWidth=2;g.beginPath();g.arc(c,c,R,0,7);g.fill();g.stroke();
+   const k=R/Math.sin(20/D);g.lineWidth=1;g.strokeStyle=TH.mute;[2,10].forEach(a=>{g.beginPath();g.arc(c,c,Math.sin(a/D)*k,0,7);g.stroke()});
+   g.strokeStyle=TH.line;g.beginPath();g.moveTo(c-R,c);g.lineTo(c+R,c);g.moveTo(c,c-R);g.lineTo(c,c+R);g.stroke();
+   if(running&&lastG){let bx=lastG[0]*k,by=-lastG[1]*k;const m=hyp(bx,by),lim=R-16;if(m>lim){bx*=lim/m;by*=lim/m}
+     const tilt=Math.acos(Math.min(1,Math.abs(lastG[2])))*D;g.fillStyle=tilt<1?C.y:TH.blue;g.beginPath();g.arc(c+bx,c+by,14,0,7);g.fill()}
+   g.fillStyle=TH.mute;g.font='12px Archivo,system-ui';g.textAlign='left';g.fillText('rings: 2°, 10°',8,W-8)}},
+{id:'pend',grp:'Motion',name:'Pendulum',src:'motion',desc:'Hang the phone as the bob (or tape it to one) and let it swing. The period comes from the gyroscope; enter the length to calculate g.',
+ cols:XYZ('rad/s','|ω|').slice(0,3),plots:[{i:[0,1,2],yl:'ω (rad/s)'}],
+ map:e=>{const r=e.rotationRate;if(!r||r.alpha==null)return null;return[r.beta/D,r.gamma/D,r.alpha/D]},
+ ui:`<div class="big4"><div><span>Period T</span><b id="pT">–</b></div><div><span>Frequency f</span><b id="pF">–</b></div><div><span>Amplitude θ₀</span><b id="pA">–</b></div><div><span>g = 4π²L / T²</span><b id="pG">–</b></div></div>
+ <label class="row">Length L, pivot to centre of mass <input id="pL" type="number" step="0.01" min="0.01" value="0.50" inputmode="decimal"> m</label>`,
+ draw(){const r=pendCalc(),L=+$('#pL').value;
+   $('#pT').textContent=r?r.T.toFixed(3)+' s':'–';$('#pF').textContent=r?(1/r.T).toFixed(3)+' Hz':'–';
+   $('#pA').textContent=r?(r.w*r.T/(2*Math.PI)*D).toFixed(1)+'°':'–';$('#pG').textContent=r&&L>0?(4*Math.PI**2*L/r.T**2).toFixed(2)+' m/s²':'–'}},
+{id:'cent',grp:'Motion',name:'Centripetal acceleration',src:'motion',desc:'Lay the phone flat on a turntable or in a salad spinner, off-centre, and spin it at different speeds. a against ω² is a straight line whose slope is the radius r.',
+ cols:[col('ω','rad/s',C.z),col('a','m/s²',C.x)],plots:[{i:[0,1],yl:'ω (rad/s), a (m/s²)'}],
+ map:e=>{const r=e.rotationRate,a=e.acceleration;if(!r||r.alpha==null||!a||a.x==null)return null;return[Math.abs(r.alpha/D),hyp(a.x,a.y)]},
+ ui:`<div class="big4"><div><span>Radius from slope</span><b id="cR">–</b></div><div><span>Points</span><b id="cN">0</b></div></div><canvas class="plot" id="cS"></canvas>`,
+ draw(){const w=data.c[0]||[],a=data.c[1]||[],n=w.length,xs=new Float32Array(n);let sxy=0,sxx=0;for(let i=0;i<n;i++){const x=w[i]*w[i];xs[i]=x;sxy+=x*a[i];sxx+=x*x}
+   const k=sxx>0?sxy/sxx:NaN;$('#cR').textContent=n>20&&isFinite(k)?(k*100).toFixed(1)+' cm':'–';$('#cN').textContent=n;
+   plot($('#cS'),xs,[a],{scatter:true,colors:[C.x],fitK:n>20?k:null,xl:'ω² (rad²/s²)',yl:'a (m/s²)'})}},
+
+{id:'level',grp:'Sound',name:'Sound level',src:'audio',desc:'Loudness at the microphone in decibels relative to full scale. Add a calibration offset in Settings to read approximate dB SPL.',
+ cols:[col('Level','dB',C.z,1)],plots:[{i:[0],yl:'level (dB)'}],
+ ui:`<div class="big4"><div><span>Maximum</span><b id="lMax">–</b></div><div><span>Average (energy)</span><b id="lAvg">–</b></div></div>`,
+ tick(){an.getFloatTimeDomainData(td);let s=0;for(let i=0;i<td.length;i++)s+=td[i]*td[i];push([20*Math.log10(Math.sqrt(s/td.length)||1e-9)+S.cal])},
+ onRow(v){if(v[0]>lv.max)lv.max=v[0];lv.sum+=10**(v[0]/10);lv.n++},
+ onClear(){lv.max=-Infinity;lv.sum=0;lv.n=0},
+ draw(){$('#lMax').textContent=fmt(lv.max,1)+(isFinite(lv.max)?' dB':'');$('#lAvg').textContent=lv.n?(10*Math.log10(lv.sum/lv.n)).toFixed(1)+' dB':'–'}},
+{id:'spec',grp:'Sound',name:'Audio spectrum',src:'audio',desc:'Live frequency spectrum with the loudest peak picked out. Use it for tuning forks, strings, pipes and resonance.',
+ cols:[col('Peak f','Hz',C.o,1),col('Peak level','dB',C.z,1)],plots:[{i:[0],yl:'peak f (Hz)'}],
+ ui:`<div class="big4"><div><span>Nearest note</span><b id="sN">–</b></div></div><div class="seg" id="sR"></div><canvas class="plot tall" id="sC"></canvas>`,
+ setup(){seg('sR',[1000,2000,5000,10000,20000],spec.fmax,v=>v/1000+' kHz',v=>{spec.fmax=v})},
+ tick(){an.getFloatFrequencyData(fd);const res=AC.sampleRate/an.fftSize,k0=Math.max(2,Math.ceil(30/res)),k1=Math.min(fd.length-2,Math.floor(spec.fmax/res));let k=-1;
+   for(let i=k0;i<=k1;i++)if(fd[i]>=fd[i-1]&&fd[i]>=fd[i+1]&&(k<0||fd[i]>fd[k]))k=i;
+   if(k<0){spec.f=NaN;push([NaN,NaN]);return}
+   const a=fd[k-1],b=fd[k],c=fd[k+1],den=a-2*b+c;const p=isFinite(den)&&den!==0?clamp(0.5*(a-c)/den,-0.5,0.5):0;
+   spec.f=b>-95?(k+p)*res:NaN;push([spec.f,isFinite(b)?b:NaN])},
+ draw(){$('#sN').textContent=note(spec.f);const cv=$('#sC');
+   if(!an){plot(cv,[],[],{xr:[0,spec.fmax],yr:[-120,-20],colors:[],xl:'f (Hz)',yl:'level (dB)'});return}
+   const res=AC.sampleRate/an.fftSize,nb=Math.min(fd.length,Math.ceil(spec.fmax/res)+1);if(!spec.xs||spec.xs.length!==nb){spec.xs=new Float32Array(nb);for(let i=0;i<nb;i++)spec.xs[i]=i*res}
+   plot(cv,spec.xs,[fd.subarray(0,nb)],{xr:[0,spec.fmax],yfloor:-130,colors:[C.z],step:1,markX:spec.f,xl:'f (Hz)',yl:'level (dB)'})}},
+{id:'scope',grp:'Sound',name:'Oscilloscope',src:'audio',desc:'The microphone waveform, triggered on a rising edge so steady tones stand still. Pause to freeze a trace; Export saves it.',
+ cols:[],plots:[],hide:['clr','win'],goLabels:['Run','Freeze'],
+ ui:`<div class="big4"><div><span>Frequency</span><b id="oF">–</b></div><div><span>Peak amplitude</span><b id="oA">–</b></div></div><div class="seg" id="oW"></div><canvas class="plot tall" id="oC"></canvas>`,
+ setup(){seg('oW',[5,10,20,50],oWin,v=>v+' ms',v=>{oWin=v})},
+ tick(){an.getFloatTimeDomainData(td);if(!snap||snap.length!==td.length)snap=new Float32Array(td.length);snap.set(td)},
+ draw(){const cv=$('#oC');if(!snap){plot(cv,[],[],{xr:[0,oWin],yr:[-1,1],colors:[],xl:'t (ms)',yl:'amplitude'});return}
+   const sr=AC.sampleRate,N=Math.round(oWin*sr/1000),n=snap.length;let pk=0;for(let i=0;i<n;i++){const a=Math.abs(snap[i]);if(a>pk)pk=a}
+   const h=pk*0.1;let st=n-N,low=false;for(let i=1;i<n-N;i++){if(snap[i]<-h)low=true;if(low&&snap[i-1]<0&&snap[i]>=0){st=i;break}}
+   let first=-1,last=-1,cnt=0;low=false;for(let i=1;i<n;i++){if(snap[i]<-h)low=true;if(low&&snap[i-1]<0&&snap[i]>=0){if(first<0)first=i;last=i;cnt++;low=false}}
+   const f=cnt>1&&pk>0.003?(cnt-1)*sr/(last-first):NaN;const xs=new Float32Array(N);for(let i=0;i<N;i++)xs[i]=i*1000/sr;
+   const A=Math.max(pk*1.15,0.01);plot(cv,xs,[snap.subarray(st,st+N)],{xr:[0,oWin],yr:[-A,A],colors:[C.z],step:1,xl:'t (ms)',yl:'amplitude'});
+   $('#oF').textContent=isFinite(f)?f.toFixed(1)+' Hz':'–';$('#oA').textContent=pk.toFixed(3)},
+ csv(){if(!snap)return null;const sr=AC.sampleRate,r=['t (s),amplitude'];for(let i=0;i<snap.length;i++)r.push((i/sr).toFixed(6)+','+snap[i].toFixed(6));return r.join('\n')}},
+{id:'sw',grp:'Sound',name:'Acoustic stopwatch',src:'audio',desc:'Starts on one loud sound and stops on the next: two claps, a bouncing ball, or a hammer tap at each end of a rod. Timing is accurate to the audio sample.',
+ cols:[],plots:[],hide:['win'],clrLabel:'Reset',goLabels:['Listen','Stop'],
+ ui:`<div class="clock num" id="wT">0.000 s</div><p class="stat" id="wS">Tap Listen to begin.</p>
+ <div class="meter" aria-hidden="true"><i id="wM"></i><b id="wTh"></b></div>
+ <label class="row">Trigger threshold <input type="range" id="wThr" min="-50" max="-3" step="1"> <span id="wThrV" class="num"></span></label>
+ <label class="row">Minimum quiet gap <input type="number" id="wGap" step="0.01" min="0" inputmode="decimal"> s</label>
+ <label class="row"><input type="checkbox" id="wAuto"> Re-arm automatically after each stop</label>
+ <ol id="wL" class="laps num"></ol>`,
+ setup(){const t=$('#wThr');t.value=sw.thr;const sv=()=>{sw.thr=+t.value;$('#wThrV').textContent=sw.thr+' dB';$('#wTh').style.left=(sw.thr+60)/60*100+'%'};t.oninput=sv;sv();
+   $('#wGap').value=sw.gap;$('#wGap').oninput=e=>{sw.gap=Math.max(0,+e.target.value||0)};$('#wAuto').checked=sw.auto;$('#wAuto').onchange=e=>{sw.auto=e.target.checked};sw.shown=-1},
+ onStart(){if(!proc){proc=AC.createScriptProcessor(2048,1,1);proc.onaudioprocess=swProc;src.connect(proc);proc.connect(AC.destination)}sw.sr=AC.sampleRate;sw.state='armed'},
+ onStop(){sw.state='idle'},
+ onClear(){sw.laps=[];sw.state=running?'armed':'idle';sw.shown=-1},
+ draw(){const t=sw.state==='run'?(sw.pos-sw.start)/sw.sr:sw.laps.length?sw.laps[sw.laps.length-1]:0;$('#wT').textContent=t.toFixed(3)+' s';
+   $('#wS').textContent={idle:'Tap Listen to begin.',armed:'Listening for the start sound…',run:'Timing – waiting for the stop sound…',done:'Stopped. Tap Reset to time again.'}[sw.state];
+   const db=20*Math.log10(sw.pk||1e-9);$('#wM').style.width=clamp((db+60)/60,0,1)*100+'%';
+   if(sw.shown!==sw.laps.length){sw.shown=sw.laps.length;$('#wL').innerHTML=sw.laps.map(v=>`<li>${v.toFixed(4)} s</li>`).join('')}},
+ csv(){return sw.laps.length?['run,time (s)',...sw.laps.map((v,i)=>(i+1)+','+v.toFixed(5))].join('\n'):null}},
+{id:'tone',grp:'Sound',name:'Tone generator',src:'out',desc:'Plays a steady tone through the speaker, for resonance tubes, beats and hearing-range demonstrations.',
+ cols:[],plots:[],hide:['clr','win','exp'],goLabels:['Play','Stop'],
+ ui:`<div class="clock num"><input id="tF" type="number" min="20" max="20000" step="1" inputmode="decimal" aria-label="Frequency in hertz"> Hz</div>
+ <input type="range" id="tS" class="wide" min="0" max="1000" aria-label="Frequency slider">
+ <div class="seg" id="tP"></div><div class="seg" id="tW"></div>
+ <label class="row">Volume <input type="range" id="tV" min="0" max="1" step="0.01"></label>
+ <p class="mute">Start quietly: square and sawtooth waves sound much louder than sine waves at the same setting.</p>`,
+ setup(){const setF=(f,fromS)=>{f=clamp(+f||440,20,20000);tone.f=f;if(osc)osc.frequency.setTargetAtTime(f,AC.currentTime,0.01);if(document.activeElement!==$('#tF'))$('#tF').value=+f.toFixed(1);if(!fromS)$('#tS').value=Math.round(1000*Math.log(f/20)/Math.log(1000))};
+   $('#tF').value=tone.f;$('#tF').oninput=e=>setF(e.target.value);$('#tS').oninput=e=>setF(20*1000**(e.target.value/1000),1);setF(tone.f);
+   seg('tP',[128,256,440,512,1000,2000],tone.f,v=>v+' Hz',v=>{$('#tF').value=v;setF(v)});
+   seg('tW',['sine','square','triangle','sawtooth'],tone.type,v=>v[0].toUpperCase()+v.slice(1),v=>{tone.type=v;if(osc)osc.type=v});
+   $('#tV').value=tone.vol;$('#tV').oninput=e=>{tone.vol=+e.target.value;if(tg)tg.gain.setTargetAtTime(tone.vol**2,AC.currentTime,0.02)}},
+ onStart(){osc=AC.createOscillator();tg=AC.createGain();osc.type=tone.type;osc.frequency.value=tone.f;tg.gain.value=0;osc.connect(tg).connect(AC.destination);osc.start();tg.gain.setTargetAtTime(tone.vol**2,AC.currentTime,0.02)},
+ onStop(){toneStop()}},
+
+{id:'comp',grp:'Field and location',name:'Compass',src:'orient',desc:'Magnetic heading from the phone’s orientation sensors. Hold the phone flat and keep it away from steel and magnets.',
+ cols:[col('Heading','°',C.x,0)],plots:[{i:[0],yl:'heading (°)'}],ui:`<canvas id="dial"></canvas>`,
+ draw(){const cv=$('#dial');if(!cv)return;const W=260,g=fit(cv,W),c=W/2,R=W/2-14,n=data.t.length,h=n?data.c[0][n-1]:0;
+   g.strokeStyle=TH.line;g.lineWidth=2;g.fillStyle=TH.card;g.beginPath();g.arc(c,c,R,0,7);g.fill();g.stroke();
+   g.save();g.translate(c,c);g.rotate(-h/D);for(let a=0;a<360;a+=10){g.save();g.rotate(a/D);g.strokeStyle=a%90?TH.mute:TH.ink;g.lineWidth=a%90?1:2;g.beginPath();g.moveTo(0,-R);g.lineTo(0,-R+(a%30?6:12));g.stroke();g.restore()}
+   g.font='700 17px Archivo,system-ui';g.textAlign='center';g.textBaseline='middle';['N','E','S','W'].forEach((t,i)=>{g.save();g.rotate(i*Math.PI/2);g.fillStyle=i?TH.ink:C.x;g.fillText(t,0,-R+28);g.restore()});g.restore();
+   g.fillStyle=TH.acc;g.beginPath();g.moveTo(c,2);g.lineTo(c-9,18);g.lineTo(c+9,18);g.fill();
+   g.fillStyle=TH.ink;g.font='800 40px Archivo,system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(n?Math.round(h)+'°':'–',c,c)}},
+{id:'mag',grp:'Field and location',name:'Magnetometer',src:'mag',desc:'Raw magnetic field in microtesla. Only some Android browsers let web pages read this sensor; use Compass if it isn’t available.',
+ cols:XYZ('µT','|B|'),plots:[{i:[0,1,2,3],yl:'B (µT)'}]},
+{id:'gps',grp:'Field and location',name:'Location (GPS)',src:'geo',desc:'Position, altitude and speed from satellite positioning. Works best outdoors with a clear view of the sky.',
+ cols:[col('Latitude','°',C.x,6),col('Longitude','°',C.y,6),col('Altitude','m',C.z,1),col('Speed','m/s',C.o,2),col('Accuracy','m',C.m,0)],plots:[{i:[3],yl:'speed (m/s)'},{i:[2],yl:'altitude (m)'}],
+ ui:`<div class="big4"><div><span>Distance travelled</span><b id="gD">–</b></div><div><span>Speed</span><b id="gV">–</b></div></div>`,
+ onRow(v){const p=[v[0],v[1]],acc=v[4];if(acc>25)return;if(!gps.p){gps.p=p;return}const d=hav(gps.p,p);if(d>Math.max(2,acc*0.3)){gps.d+=d;gps.p=p}},
+ onClear(){gps.d=0;gps.p=null},
+ draw(){const n=data.t.length,v=n?data.c[3][n-1]:NaN;$('#gD').textContent=n?(gps.d>=1000?(gps.d/1000).toFixed(2)+' km':gps.d.toFixed(0)+' m'):'–';$('#gV').textContent=isFinite(v)?(v*3.6).toFixed(1)+' km/h':'–'}}
+];
+
+/* ---------- sources ---------- */
+function onMotion(e){if(running&&cur&&cur.src==='motion'){const v=cur.map(e);if(v)push(v)}}
+function onOrient(e){if(!running||!cur||cur.src!=='orient')return;let h=null;
+  if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null)h=(360-e.alpha)%360;if(h!=null)push([h])}
+function swProc(ev){const d=ev.inputBuffer.getChannelData(0);let pk=0;const on=running&&cur&&cur.id==='sw'&&(sw.state==='armed'||sw.state==='run');
+  const thr=10**(sw.thr/20),gap=sw.gap*sw.sr;
+  for(let i=0;i<d.length;i++){const a=d[i]<0?-d[i]:d[i];if(a>pk)pk=a;if(on&&a>thr){const p=sw.pos+i;if(p-sw.last>gap)swHit(p);sw.last=p}}
+  sw.pos+=d.length;sw.pk=pk}
+function swHit(p){if(sw.state==='armed'){sw.state='run';sw.start=p}else if(sw.state==='run'){sw.laps.push((p-sw.start)/sw.sr);sw.state=sw.auto?'armed':'done'}}
+function toneStop(){if(!osc)return;const o=osc;tg.gain.setTargetAtTime(0,AC.currentTime,0.02);setTimeout(()=>{try{o.stop()}catch(e){}},200);osc=null}
+function audioCtx(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC.resume()}
+
+async function startSrc(e){
+  const s=e.src;
+  if(s==='motion'||s==='orient'){
+    const P=s==='motion'?window.DeviceMotionEvent:window.DeviceOrientationEvent;
+    if(!P)throw Error('This browser doesn’t provide '+(s==='motion'?'motion':'orientation')+' sensors.');
+    if(typeof P.requestPermission==='function'){const r=await P.requestPermission();if(r!=='granted')throw Error('Motion sensor permission was refused. On iPhone, close the tab, reopen the page and tap Allow.')}
+    if(s==='motion')addEventListener('devicemotion',onMotion);
+    else addEventListener('ondeviceorientationabsolute'in window?'deviceorientationabsolute':'deviceorientation',onOrient);
+  }else if(s==='audio'){
+    const pr=audioCtx();
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Microphone access isn’t available here. Open the page over https in Safari or Chrome.');
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await pr;
+    src=AC.createMediaStreamSource(stream);an=AC.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;src.connect(an);
+    td=new Float32Array(an.fftSize);fd=new Float32Array(an.frequencyBinCount);fd.fill(-Infinity);
+  }else if(s==='out'){await audioCtx()}
+  else if(s==='geo'){
+    if(!navigator.geolocation)throw Error('Location isn’t available in this browser.');
+    geoId=navigator.geolocation.watchPosition(p=>{const c=p.coords;push([c.latitude,c.longitude,c.altitude==null?NaN:c.altitude,c.speed==null?NaN:c.speed,c.accuracy])},
+      er=>warn(er.code===1?'Location permission was refused. Allow it in the browser’s site settings and try again.':'No location fix yet: '+er.message),{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  }else if(s==='mag'){
+    if(!('Magnetometer'in window))throw Error('This browser doesn’t let web pages read the magnetometer. Try the Compass experiment instead.');
+    magS=new Magnetometer({frequency:50});magS.onreading=()=>push(v3(magS.x,magS.y,magS.z));magS.onerror=ev=>warn('Magnetometer error: '+(ev.error&&ev.error.message||'unavailable'));magS.start();
+  }
+  if(['motion','orient','mag'].includes(s))setTimeout(()=>{if(cur===e&&running&&!data.t.length)warn(s==='orient'?'No compass heading is coming through. Android Chrome and iPhone Safari provide one; some other browsers don’t.':'No readings are coming through. This phone or browser may not provide this sensor, or it may be turned off in the browser’s site settings. Computers usually have no motion sensors.')},2500);
+}
+function stopSrc(){
+  removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientation',onOrient);removeEventListener('deviceorientationabsolute',onOrient);
+  if(geoId!=null){navigator.geolocation.clearWatch(geoId);geoId=null}
+  if(magS){try{magS.stop()}catch(e){}magS=null}
+  toneStop();
+  if(proc){proc.disconnect();proc.onaudioprocess=null;proc=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  if(src){src.disconnect();src=null}an=null;snap=null;srcOn=false;
+}
+
+/* ---------- UI ---------- */
+const SRCN={motion:'Motion sensors',orient:'Compass',audio:'Microphone',out:'Speaker',geo:'GPS',mag:'Magnetometer'};
+const grps=[...new Set(EX.map(e=>e.grp))];
+$('#list').innerHTML=grps.map(g=>`<h2>${g}</h2><div class="cards">${EX.filter(e=>e.grp===g).map(e=>`<a class="card" href="#${e.id}"><h3>${e.name}</h3><p>${e.desc}</p><span class="tag">${SRCN[e.src]}</span></a>`).join('')}</div>`).join('');
+if(!window.isSecureContext)$('#sec').hidden=false;
+$('#sFlip').checked=S.flip;$('#sFlip').onchange=e=>{S.flip=e.target.checked;saveS()};
+$('#sCal').value=S.cal;$('#sCal').oninput=e=>{S.cal=+e.target.value||0;saveS()};
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+function warn(m){const w=$('#warn');w.textContent=m;w.hidden=false}
+function setGo(){const [a,b]=cur.goLabels||['Start','Pause'];const g=$('#go');g.textContent=running?b:(data.t.length&&!cur.goLabels?'Resume':a);g.classList.toggle('on',running)}
+async function wake(on){try{if(on&&'wakeLock'in navigator)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake(true)});
+
+function open(e){
+  cur=e;data={t:[],c:e.cols.map(()=>[])};t0=0;running=false;srcOn=false;zero=[0,0,0,0];lastG=null;
+  if(e.onClear)e.onClear();
+  $('#ttl').textContent=e.name;$('#desc').textContent=e.desc;$('#warn').hidden=true;$('#rate').textContent='';
+  $('#cust').innerHTML=e.ui||'';
+  $('#reads').innerHTML=e.cols.map((c,i)=>`<div><i style="background:${c.c}"></i><span>${c.n}</span><b id="r${i}">–</b><small>${c.u}</small></div>`).join('');
+  $('#plots').innerHTML=(e.plots||[]).map((p,i)=>`<canvas class="plot" id="p${i}"></canvas>`).join('');
+  ['clr','win','exp'].forEach(k=>$('#'+k).hidden=(e.hide||[]).includes(k));
+  $('#clr').textContent=e.clrLabel||'Clear';$('#win').textContent=win?win+' s':'All';
+  if(e.setup)e.setup();setGo();
+  $('#home').hidden=true;$('#view').hidden=false;scrollTo(0,0);
+}
+function close(){if(running)stop();stopSrc();cur=null;$('#view').hidden=true;$('#home').hidden=false}
+function route(){const e=EX.find(x=>'#'+x.id===location.hash);if(e){if(cur!==e){if(cur)close();open(e)}}else if(cur)close()}
+addEventListener('hashchange',route);
+$('#back').onclick=()=>{location.hash=''};
+
+function stop(){running=false;if(cur.onStop)cur.onStop();wake(false);setGo()}
+$('#go').onclick=async()=>{
+  if(running){stop();return}
+  $('#warn').hidden=true;
+  try{
+    if(!srcOn){await startSrc(cur);srcOn=true}
+    if(!data.t.length)t0=now();
+    running=true;if(cur.onStart)cur.onStart();wake(true);setGo();
+  }catch(err){stopSrc();warn(err&&err.name==='NotAllowedError'?'Permission was refused. Allow access in the browser’s site settings, then try again.':(err&&err.message)||String(err))}
+};
+$('#clr').onclick=()=>{data={t:[],c:cur.cols.map(()=>[])};t0=now();if(cur.onClear)cur.onClear();setGo();toast(cur.clrLabel?'Reset':'Cleared')};
+$('#win').onclick=()=>{const w=[5,10,30,0];win=w[(w.indexOf(win)+1)%w.length];$('#win').textContent=win?win+' s':'All'};
+
+function csvStd(){if(!data.t.length)return null;const r=[['t (s)',...cur.cols.map(c=>`${c.n} (${c.u})`)].join(',')];
+  for(let i=0;i<data.t.length;i++)r.push([data.t[i].toFixed(4),...data.c.map(c=>isFinite(c[i])?+c[i].toPrecision(9):'')].join(','));return r.join('\n')}
+$('#exp').onclick=async()=>{
+  const csv=cur.csv?cur.csv():csvStd();if(!csv){toast('Nothing recorded yet');return}
+  const d=new Date(),p=n=>String(n).padStart(2,'0'),name=`${cur.id}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.csv`;
+  const file=new File(['﻿'+csv],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Saved '+name);
+};
+
+/* ---------- frame loop ---------- */
+function frame(ts){
+  requestAnimationFrame(frame);if(!cur)return;
+  if(running&&cur.tick&&an)cur.tick();
+  if(cur.draw)cur.draw();
+  const n=data.t.length;cur.cols.forEach((c,i)=>{const el=document.getElementById('r'+i);if(el)el.textContent=n?fmt(data.c[i][n-1],c.d):'–'});
+  (cur.plots||[]).forEach((p,k)=>plot(document.getElementById('p'+k),data.t,p.i.map(i=>data.c[i]),{colors:p.i.map(i=>cur.cols[i].c),win,yl:p.yl,xl:'t (s)'}));
+  if(ts-rateT>1000){if(running&&cur.cols.length)$('#rate').textContent=Math.round(rateN*1000/(ts-rateT))+' Hz';else if(!running)$('#rate').textContent='';rateN=0;rateT=ts}
+}
+requestAnimationFrame(frame);
+route();
+}
+</script>
+</body>
+</html>
